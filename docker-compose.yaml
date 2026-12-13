@@ -11,6 +11,8 @@ x-airflow-env: &airflow-env
   AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
   PYTHONPATH: /opt/airflow
   DATA_DIR: /opt/airflow/data
+  AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: "120"
+  AIRFLOW__DAG_PROCESSOR__DAG_FILE_PROCESSOR_TIMEOUT: "180"
   _PIP_ADDITIONAL_REQUIREMENTS: "pandas pyarrow redshift_connector"
 
 services:

@@ -88,6 +88,16 @@ def cargar_ventana(df: pd.DataFrame, tabla: str, desde: str, hasta: str) -> int:
     finally:
         conexion.close()
 
+def rango_a_reemplazar(df: pd.DataFrame, hasta: str) -> tuple[str, str]:
+    """Devuelve el rango de fechas a reemplazar en Redshift: desde la fecha más vieja
+    que trajo la API hasta 'hasta'.
+
+    Así no se borran meses que la API no volvió a enviar (por ejemplo, el primer mes
+    de la ventana de inflación, que llega vacío porque le falta el mes anterior).
+    """
+    if df.empty:
+        return hasta, hasta
+    return str(df["fecha"].min()), hasta
 
 if __name__ == "__main__":
     from costos_pyme.extraccion import extraer_cotizaciones, transformar_cotizaciones

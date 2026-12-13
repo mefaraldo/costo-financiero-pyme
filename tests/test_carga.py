@@ -25,3 +25,14 @@ def test_guardar_parquet_dos_veces_no_duplica(tmp_path, monkeypatch):
 
     assert len(list(ruta.parent.glob("*.parquet"))) == 1
     assert len(pd.read_parquet(ruta)) == 1
+
+    
+
+def test_rango_a_reemplazar_empieza_en_la_fecha_mas_vieja_recibida():
+    df = pd.DataFrame({"fecha": ["2026-10-01", "2026-09-01"]})
+    assert carga.rango_a_reemplazar(df, "2026-12-12") == ("2026-09-01", "2026-12-12")
+
+
+def test_rango_a_reemplazar_sin_datos_no_borra_meses_anteriores():
+    df = pd.DataFrame({"fecha": []})
+    assert carga.rango_a_reemplazar(df, "2026-12-12") == ("2026-12-12", "2026-12-12")
