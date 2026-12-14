@@ -19,6 +19,7 @@ from airflow.timetables.interval import CronDataIntervalTimetable
 from costos_pyme.carga import cargar_ventana, guardar_parquet, rango_a_reemplazar
 from costos_pyme.extraccion import extraer_cotizaciones, transformar_cotizaciones
 from costos_pyme.inflacion import extraer_inflacion, transformar_inflacion
+from costos_pyme.modelo import construir_modelo
 from costos_pyme.tasas import SERIES_PYME, extraer_tasa, transformar_tasa
 
 ZONA = "America/Argentina/Buenos_Aires"
@@ -100,9 +101,20 @@ def costo_financiero_pyme():
         desde, hasta = rango_a_reemplazar(df, fecha_local(data_interval_start))
         return cargar_ventana(df, "raw_inflacion", desde, hasta)
 
-    cargar_dolar(extraer_dolar())
-    cargar_tasas(extraer_tasas())
-    cargar_inflacion(extraer_inflacion_mensual())
+    
+    # --- Modelo (ELT en Redshift) -------------------------------------------
+
+    @task
+    def construir_modelo_y_mart() -> int:
+        """Reconstruye con SQL en Redshift el esquema estrella y el data mart."""
+        return construir_modelo()
+
+    cargas = [
+        cargar_dolar(extraer_dolar()),
+        cargar_tasas(extraer_tasas()),
+        cargar_inflacion(extraer_inflacion_mensual()),
+    ]
+    cargas >> construir_modelo_y_mart()
 
 
 costo_financiero_pyme()

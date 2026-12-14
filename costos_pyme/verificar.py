@@ -1,5 +1,7 @@
 """Muestra un resumen de lo cargado en Redshift (para verificar el pipeline)."""
 
+import pandas as pd
+
 from costos_pyme.carga import nombre_completo
 from costos_pyme.redshift import conectar
 
@@ -27,5 +29,15 @@ if __name__ == "__main__":
         )
         for fila in cursor.fetchall():
             print("  ", fila)
+        
+        print("\nMart de tasa real (últimos 3 meses):")
+        cursor.execute(
+            f"SELECT periodo, id_serie, tna, tem, inflacion_mensual, "
+            f"tasa_real_mensual, devaluacion_mensual, semaforo "
+            f"FROM {nombre_completo('mart_tasa_real')} "
+            f"ORDER BY periodo DESC, id_serie LIMIT 9"
+        )
+        columnas = [c[0] for c in cursor.description]
+        print(pd.DataFrame(cursor.fetchall(), columns=columnas).to_string(index=False))
     finally:
         conexion.close()
