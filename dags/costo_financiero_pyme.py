@@ -4,9 +4,11 @@ Cada corrida:
 - Dólar (diario): extrae solo el día de su data_interval.
 - Tasas PyME e inflación (mensuales): extraen una ventana móvil, para capturar
   el dato del mes apenas se publica, aunque salga con atraso.
+- Líneas de crédito de la pyme (PostgreSQL): copia la foto actual completa.
 
-Todo pasa por Parquet (staging) y se carga en Redshift reemplazando el rango
-extraído, así que re-ejecutar una corrida no duplica datos.
+Todo pasa por Parquet (staging) y se carga en Redshift. Después, una tarea final
+reconstruye con SQL el esquema estrella, la SCD2 y los data marts.
+Re-ejecutar una corrida no duplica datos.
 """
 
 from datetime import timedelta
@@ -16,10 +18,11 @@ import pendulum
 from airflow.sdk import dag, task
 from airflow.timetables.interval import CronDataIntervalTimetable
 
-from costos_pyme.carga import cargar_ventana, guardar_parquet, rango_a_reemplazar
+from costos_pyme.carga import cargar_ventana, guardar_parquet, rango_a_reemplazar, reemplazar_tabla
 from costos_pyme.extraccion import extraer_cotizaciones, transformar_cotizaciones
 from costos_pyme.inflacion import extraer_inflacion, transformar_inflacion
 from costos_pyme.modelo import construir_modelo
+from costos_pyme.pyme import extraer_lineas_credito
 from costos_pyme.tasas import SERIES_PYME, extraer_tasa, transformar_tasa
 
 ZONA = "America/Argentina/Buenos_Aires"
@@ -101,18 +104,31 @@ def costo_financiero_pyme():
         desde, hasta = rango_a_reemplazar(df, fecha_local(data_interval_start))
         return cargar_ventana(df, "raw_inflacion", desde, hasta)
 
-    
+    # --- Líneas de crédito de la pyme (PostgreSQL, foto completa) -----------
+
+    @task
+    def extraer_lineas_pyme(data_interval_start=None) -> str:
+        """Lee las líneas de crédito actuales de la pyme y las guarda en Parquet."""
+        fecha = fecha_local(data_interval_start)
+        return str(guardar_parquet(extraer_lineas_credito(), "lineas_credito", fecha))
+
+    @task
+    def cargar_lineas_pyme(ruta_parquet: str) -> int:
+        """Reemplaza en Redshift la foto actual de las líneas de crédito."""
+        return reemplazar_tabla(pd.read_parquet(ruta_parquet), "raw_lineas_credito")
+
     # --- Modelo (ELT en Redshift) -------------------------------------------
 
     @task
     def construir_modelo_y_mart() -> int:
-        """Reconstruye con SQL en Redshift el esquema estrella y el data mart."""
+        """Reconstruye con SQL en Redshift el esquema estrella y los data marts."""
         return construir_modelo()
 
     cargas = [
         cargar_dolar(extraer_dolar()),
         cargar_tasas(extraer_tasas()),
         cargar_inflacion(extraer_inflacion_mensual()),
+        cargar_lineas_pyme(extraer_lineas_pyme()),
     ]
     cargas >> construir_modelo_y_mart()
 

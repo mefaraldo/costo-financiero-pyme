@@ -10,6 +10,13 @@ def test_reemplaza_el_esquema_en_todas_las_sentencias():
     assert '"mi_esquema".dim_serie' in sentencias[0]
 
 
-def test_el_mart_se_construye_al_final():
+def test_el_modelo_termina_con_un_mart():
     sentencias = modelo.leer_sentencias("mi_esquema")
-    assert "mart_tasa_real" in sentencias[-1]
+    assert "mart_" in sentencias[-1]
+
+
+def test_la_scd2_nunca_se_borra():
+    sentencias = modelo.leer_sentencias("mi_esquema")
+    assert not any(
+        "DROP TABLE" in s and "dim_linea_credito" in s for s in sentencias
+    )

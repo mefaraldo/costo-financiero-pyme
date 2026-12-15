@@ -29,6 +29,15 @@ TABLAS = {
         fecha DATE NOT NULL,
         inflacion_mensual DOUBLE PRECISION
     """,
+        "raw_lineas_credito": """
+        linea_id INTEGER NOT NULL,
+        banco VARCHAR(50),
+        tipo VARCHAR(60),
+        id_serie_bcra VARCHAR(10),
+        limite DECIMAL(14, 2),
+        tna_pactada DECIMAL(6, 2),
+        actualizado DATE
+    """,
 }
 
 
@@ -78,6 +87,28 @@ def cargar_ventana(df: pd.DataFrame, tabla: str, desde: str, hasta: str) -> int:
         cursor = conexion.cursor()
         cursor.execute(f"CREATE TABLE IF NOT EXISTS {tabla_completa} ({TABLAS[tabla]})")
         cursor.execute(borrar, (desde, hasta))
+        if filas:
+            cursor.executemany(insertar, filas)
+        conexion.commit()
+        return len(filas)
+    except Exception:
+        conexion.rollback()
+        raise
+    finally:
+        conexion.close()
+
+def reemplazar_tabla(df: pd.DataFrame, tabla: str) -> int:
+    """Reemplaza todo el contenido de una tabla con la foto actual (por ejemplo, las líneas de crédito)."""
+    tabla_completa = nombre_completo(tabla)
+    columnas = list(df.columns)
+    _, insertar = sql_reemplazo(tabla_completa, columnas)
+    filas = filas_para_insertar(df, columnas)
+
+    conexion = conectar()
+    try:
+        cursor = conexion.cursor()
+        cursor.execute(f"CREATE TABLE IF NOT EXISTS {tabla_completa} ({TABLAS[tabla]})")
+        cursor.execute(f"DELETE FROM {tabla_completa}")
         if filas:
             cursor.executemany(insertar, filas)
         conexion.commit()
