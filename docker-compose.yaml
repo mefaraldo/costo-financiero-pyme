@@ -1,4 +1,5 @@
-# Airflow liviano para una compu personal: 2 contenedores en lugar de 7.
+# Airflow liviano para una compu personal: en lugar de los 7 contenedores del archivo oficial,
+# usa uno para Airflow, uno para su base interna y uno para la base simulada de la pyme.
 # La configuración oficial requiere más memoria de la disponible (7 GB de RAM).
 
 x-airflow-env: &airflow-env
@@ -30,6 +31,21 @@ services:
       retries: 5
     restart: always
 
+  pyme_db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${PYME_DB_USER}
+      POSTGRES_PASSWORD: ${PYME_DB_PASSWORD}
+      POSTGRES_DB: ${PYME_DB_NAME}
+    volumes:
+      - ./pyme_db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - pyme-db-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 10s
+      retries: 5
+    restart: always
+
   airflow:
     image: apache/airflow:3.4.0
     command: standalone
@@ -47,7 +63,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      pyme_db:
+        condition: service_healthy
     restart: always
 
 volumes:
   postgres-db-volume:
+  pyme-db-volume:

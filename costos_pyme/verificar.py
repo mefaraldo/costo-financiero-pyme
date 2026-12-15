@@ -39,5 +39,24 @@ if __name__ == "__main__":
         )
         columnas = [c[0] for c in cursor.description]
         print(pd.DataFrame(cursor.fetchall(), columns=columnas).to_string(index=False))
+        
+        print("\nHistoria de las líneas de crédito (SCD2):")
+        cursor.execute(
+            f"SELECT linea_id, tipo, limite, tna_pactada, vigente_desde, vigente_hasta, es_actual "
+            f"FROM {nombre_completo('dim_linea_credito')} ORDER BY linea_id, vigente_desde"
+        )
+        columnas = [c[0] for c in cursor.description]
+        print(pd.DataFrame(cursor.fetchall(), columns=columnas).to_string(index=False))
+
+        print("\nLa pyme vs. el mercado (último mes con datos):")
+        cursor.execute(
+            f"SELECT periodo, tipo, tna_pactada, tna_mercado, spread_vs_mercado, "
+            f"tasa_real_pyme, recomendacion "
+            f"FROM {nombre_completo('mart_lineas_pyme')} "
+            f"WHERE periodo = (SELECT MAX(periodo) FROM {nombre_completo('mart_lineas_pyme')}) "
+            f"ORDER BY linea_id"
+        )
+        columnas = [c[0] for c in cursor.description]
+        print(pd.DataFrame(cursor.fetchall(), columns=columnas).to_string(index=False))
     finally:
         conexion.close()
