@@ -233,6 +233,6 @@ GitHub Actions corre los tests en cada Pull Request y en cada push a `main`. El 
 - Mientras el modelo se reconstruye, sus tablas no están disponibles por unos segundos. En producción se construirían en tablas temporales y se reemplazarían al final.
 - Las líneas de crédito de la pyme son simuladas. En un caso real se leerían del sistema de gestión de la empresa.
 
-## Video de defensa
+## Video Explicativo
 
-🔜 Link al video (se agrega en la entrega final).
+[Ver el video](https://drive.google.com/file/d/1M89cNY5weX77PVIwAcsI_XT3R-36lsoS/view?usp=drive_link)
